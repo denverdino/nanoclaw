@@ -33,6 +33,7 @@ interface ContainerInput {
   isScheduledTask?: boolean;
   assistantName?: string;
   script?: string;
+  secrets?: Record<string, string>;
 }
 
 interface ContainerOutput {
@@ -321,7 +322,15 @@ function drainIpcInput(): string[] {
       const filePath = path.join(IPC_INPUT_DIR, file);
       try {
         const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-        fs.unlinkSync(filePath);
+        // Try to unlink, but ignore if file already deleted (race condition)
+        try {
+          fs.unlinkSync(filePath);
+        } catch (unlinkErr) {
+          // Ignore ENOENT - file already deleted by another process
+          if (!(unlinkErr instanceof Error && 'code' in unlinkErr && unlinkErr.code === 'ENOENT')) {
+            log(`Failed to unlink input file ${file}: ${unlinkErr instanceof Error ? unlinkErr.message : String(unlinkErr)}`);
+          }
+        }
         if (data.type === 'message' && data.text) {
           messages.push(data.text);
         }
@@ -329,6 +338,7 @@ function drainIpcInput(): string[] {
         log(
           `Failed to process input file ${file}: ${err instanceof Error ? err.message : String(err)}`,
         );
+        // Try to clean up broken file, but ignore if already deleted
         try {
           fs.unlinkSync(filePath);
         } catch {
@@ -442,6 +452,8 @@ async function runQuery(
       additionalDirectories: extraDirs.length > 0 ? extraDirs : undefined,
       resume: sessionId,
       resumeSessionAt: resumeAt,
+      // Use custom model from ANTHROPIC_MODEL env var (e.g., DashScope's qwen3.6-plus)
+      model: sdkEnv.ANTHROPIC_MODEL || undefined,
       systemPrompt: globalClaudeMd
         ? {
             type: 'preset' as const,
@@ -621,10 +633,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Credentials are injected by the host's credential proxy via ANTHROPIC_BASE_URL.
-  // No real secrets exist in the container environment.
+  // Credentials are injected by the host's credential proxy via ANTHROPIC_BASE_URL,
+  // or passed via the payload secrets field (for claw CLI direct container runs).
+  // Payload secrets override environment when present (e.g., for DashScope custom endpoints).
   const sdkEnv: Record<string, string | undefined> = {
     ...process.env,
+    ...containerInput.secrets,
     CLAUDE_CODE_AUTO_COMPACT_WINDOW: '165000',
   };
 

@@ -253,6 +253,30 @@ async function buildContainerArgs(
   // Pass host timezone so container's local time matches the user's
   args.push('-e', `TZ=${TIMEZONE}`);
 
+  // Pass Anthropic endpoint configuration to container (for custom API providers like DashScope)
+  // These are not secrets, just configuration for which endpoint to use.
+  const baseUrl = process.env.ANTHROPIC_BASE_URL;
+  const model = process.env.ANTHROPIC_MODEL;
+  logger.debug(
+    { baseUrl, model, hasBaseUrl: !!baseUrl },
+    'Anthropic endpoint config',
+  );
+  if (baseUrl) {
+    args.push('-e', `ANTHROPIC_BASE_URL=${baseUrl}`);
+  }
+  if (model) {
+    args.push('-e', `ANTHROPIC_MODEL=${model}`);
+  }
+
+  // Inject placeholder for DashScope API key (used by wanx image generation).
+  // OneCLI gateway intercepts requests to dashscope.aliyuncs.com and injects the real key.
+  // This placeholder signals to the agent that the key is configured via proxy.
+  args.push('-e', 'DASHSCOPE_API_KEY=placeholder');
+
+  // Disable TLS verification for OneCLI proxy's self-signed certificate
+  // The proxy intercepts HTTPS traffic with its own CA, which isn't trusted by default
+  args.push('-e', 'NODE_TLS_REJECT_UNAUTHORIZED=0');
+
   // OneCLI gateway handles credential injection — containers never see real secrets.
   // The gateway intercepts HTTPS traffic and injects API keys or OAuth tokens.
   const onecliApplied = await onecli.applyContainerConfig(args, {

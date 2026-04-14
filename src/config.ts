@@ -11,6 +11,8 @@ const envConfig = readEnvFile([
   'ONECLI_URL',
   'ONECLI_API_KEY',
   'TZ',
+  'DINGTALK_CLIENT_ID',
+  'DINGTALK_CLIENT_SECRET',
 ]);
 
 export const ASSISTANT_NAME =
@@ -18,6 +20,10 @@ export const ASSISTANT_NAME =
 export const ASSISTANT_HAS_OWN_NUMBER =
   (process.env.ASSISTANT_HAS_OWN_NUMBER ||
     envConfig.ASSISTANT_HAS_OWN_NUMBER) === 'true';
+export const DINGTALK_CLIENT_ID =
+  process.env.DINGTALK_CLIENT_ID || envConfig.DINGTALK_CLIENT_ID || '';
+export const DINGTALK_CLIENT_SECRET =
+  process.env.DINGTALK_CLIENT_SECRET || envConfig.DINGTALK_CLIENT_SECRET || '';
 export const POLL_INTERVAL = 2000;
 export const SCHEDULER_POLL_INTERVAL = 60000;
 

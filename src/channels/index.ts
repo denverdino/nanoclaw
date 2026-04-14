@@ -10,3 +10,6 @@
 // telegram
 
 // whatsapp
+
+// dingtalk
+import './dingtalk.js';
