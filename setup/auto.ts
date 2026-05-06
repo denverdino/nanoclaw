@@ -30,6 +30,7 @@ import * as p from '@clack/prompts';
 import k from 'kleur';
 
 import { BACK_TO_CHANNEL_SELECTION } from './lib/back-nav.js';
+import { runDingtalkChannel } from './channels/dingtalk.js';
 import { runDiscordChannel } from './channels/discord.js';
 import { runIMessageChannel } from './channels/imessage.js';
 import { runSignalChannel } from './channels/signal.js';
@@ -61,7 +62,7 @@ import { isValidTimezone } from '../src/timezone.js';
 const CLI_AGENT_NAME = 'Terminal Agent';
 const RUN_START = Date.now();
 
-type ChannelChoice = 'telegram' | 'discord' | 'whatsapp' | 'signal' | 'teams' | 'slack' | 'imessage' | 'other' | 'skip';
+type ChannelChoice = 'telegram' | 'discord' | 'whatsapp' | 'signal' | 'dingtalk' | 'teams' | 'slack' | 'imessage' | 'other' | 'skip';
 
 async function main(): Promise<void> {
   // Make sure ~/.local/bin is on PATH for every child process we spawn.
@@ -461,6 +462,8 @@ async function main(): Promise<void> {
         result = await runWhatsAppChannel(displayName!);
       } else if (channelChoice === 'signal') {
         result = await runSignalChannel(displayName!);
+        } else if (channelChoice === 'dingtalk') {
+        result = await runDingtalkChannel(displayName!);
       } else if (channelChoice === 'teams') {
         result = await runTeamsChannel(displayName!);
       } else if (channelChoice === 'slack') {
@@ -584,6 +587,8 @@ function channelDmLabel(choice: ChannelChoice): string | null {
       return 'WhatsApp';
     case 'signal':
       return 'Signal';
+    case 'dingtalk':
+      return 'DingTalk';
     case 'teams':
       return 'Teams';
     case 'imessage':
@@ -1078,6 +1083,7 @@ async function askChannelChoice(): Promise<ChannelChoice> {
           label: 'Yes, connect Signal',
           hint: 'needs signal-cli installed',
         },
+        { value: 'dingtalk', label: 'Yes, connect DingTalk' },
         {
           value: 'imessage',
           label: 'Yes, connect iMessage (experimental)',
